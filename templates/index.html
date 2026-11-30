@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Banda Inteligente — Monitor</title>
+  <meta name="description" content="Supervisión y registro del proceso de clasificación por color">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 30 10%22%3E%3Crect width=%228%22 height=%228%22 rx=%222%22 fill=%22%23ff3b30%22/%3E%3Crect x=%2211%22 width=%228%22 height=%228%22 rx=%222%22 fill=%22%230a84ff%22/%3E%3Crect x=%2222%22 width=%228%22 height=%228%22 rx=%222%22 fill=%22%2330b453%22/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <!-- Fondo: manchas de color estáticas (sin animación, no consumen recursos) -->
+  <div class="fondo" aria-hidden="true">
+    <span class="mancha m1"></span><span class="mancha m2"></span><span class="mancha m3"></span>
+  </div>
+
+  <div class="contenedor">
+
+    <!-- ============ A. ENCABEZADO ============ -->
+    <header class="encabezado vidrio">
+      <div class="marca">
+        <img class="foto-autor" src="{{ url_for('static', filename='foto_yael.jpg') }}"
+             alt="Foto de Jael Alejandro García García" width="52" height="52">
+        <div>
+          <h1>Banda Inteligente <span class="tenue">— Monitor de Clasificación</span></h1>
+          <p class="subtitulo">Supervisión y registro del proceso de clasificación por color</p>
+        </div>
+      </div>
+      <div class="encabezado-estado">
+        <span class="pastilla" id="pastilla-conexion" data-estado="cargando">
+          <span class="punto"></span><span class="texto">Conectando…</span>
+        </span>
+        <span class="actualizado">Última actualización: <b id="hora-actualizacion">—</b></span>
+        <a class="enlace-boton" href="/calibracion">Calibrar sensor</a>
+      </div>
+    </header>
+
+    <!-- Avisos (error de servidor, Sheets sin configurar, modo demo) -->
+    <div id="aviso" class="aviso" hidden role="status"></div>
+
+    <!-- ============ CONTROL DE LA BANDA ============ -->
+    <section class="tarjeta vidrio control" aria-labelledby="t-control">
+      <div class="control-info">
+        <h2 id="t-control">Control de la banda</h2>
+        <p class="control-estado" id="control-estado" data-estado="desconocido">Consultando…</p>
+        <p class="nota">La banda solo funciona con el sensor calibrado, el interruptor físico <b>y</b> este botón encendidos.</p>
+      </div>
+      <ul class="control-condiciones">
+        <li id="cond-fisico" data-estado=""><span class="punto"></span><div><b>Interruptor físico</b><span class="det">—</span></div></li>
+        <li id="cond-web" data-estado=""><span class="punto"></span><div><b>Botón de la página</b><span class="det">—</span></div></li>
+        <li id="cond-calib" data-estado=""><span class="punto"></span><div><b>Calibración del sensor</b><span class="det">—</span></div></li>
+      </ul>
+      <button type="button" class="interruptor-web" id="boton-banda" role="switch" aria-checked="false" disabled>
+        <span class="riel"><span class="perilla"></span></span>
+        <span class="interruptor-texto" id="boton-texto">—</span>
+      </button>
+    </section>
+
+    <!-- ============ B. RESUMEN ============ -->
+    <section class="resumen" aria-label="Resumen de clasificación">
+      <article class="tarjeta vidrio stat stat-total">
+        <span class="stat-etiqueta">Total clasificados</span>
+        <span class="stat-numero" id="n-TOTAL">—</span>
+        <span class="stat-pie" id="pie-TOTAL">Esperando datos…</span>
+      </article>
+      <article class="tarjeta vidrio stat" data-color="ROJO">
+        <span class="stat-etiqueta"><i class="chip-punto"></i>Rojo <small>· Servo 2</small></span>
+        <span class="stat-numero" id="n-ROJO">—</span>
+        <div class="barra"><span id="b-ROJO"></span></div>
+        <span class="stat-pie" id="pie-ROJO">—</span>
+      </article>
+      <article class="tarjeta vidrio stat" data-color="AZUL">
+        <span class="stat-etiqueta"><i class="chip-punto"></i>Azul <small>· Servo 1</small></span>
+        <span class="stat-numero" id="n-AZUL">—</span>
+        <div class="barra"><span id="b-AZUL"></span></div>
+        <span class="stat-pie" id="pie-AZUL">—</span>
+      </article>
+      <article class="tarjeta vidrio stat" data-color="VERDE">
+        <span class="stat-etiqueta"><i class="chip-punto"></i>Verde <small>· sigue de frente</small></span>
+        <span class="stat-numero" id="n-VERDE">—</span>
+        <div class="barra"><span id="b-VERDE"></span></div>
+        <span class="stat-pie" id="pie-VERDE">—</span>
+      </article>
+    </section>
+
+    <!-- ============ VELOCIDAD DE LA BANDA ============ -->
+    <section class="tarjeta vidrio velocidad" aria-labelledby="t-velocidad">
+      <div class="velocidad-cabecera">
+        <div>
+          <h2 id="t-velocidad">Velocidad de la banda</h2>
+          <p class="nota" id="velocidad-nota">Consultando…</p>
+        </div>
+        <div class="velocidad-valor"><b id="velocidad-numero">—</b><span>%</span></div>
+      </div>
+      <div class="velocidad-control">
+        <span class="velocidad-extremo">0</span>
+        <input type="range" id="slider-velocidad" min="0" max="100" step="1" value="0"
+               aria-label="Velocidad de la banda en porcentaje" disabled>
+        <span class="velocidad-extremo">100</span>
+      </div>
+    </section>
+
+    <!-- ============ C. PROCESO ============ -->
+    <section class="tarjeta vidrio proceso" aria-labelledby="t-proceso">
+      <div class="tarjeta-cabecera">
+        <h2 id="t-proceso">Proceso de clasificación</h2>
+        <span class="nota" id="nota-proceso">El estado de cada etapa proviene del ESP32 y de Google Sheets.</span>
+      </div>
+
+      <div class="esquema">
+        <svg viewBox="0 0 820 250" role="img" aria-label="Esquema de la banda transportadora: sensor TCS3200, dos paletas con servomotores (azul y rojo) y el verde que sigue hasta el final de la banda">
+          <defs>
+            <linearGradient id="g-banda" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#3a3d44"/><stop offset="1" stop-color="#1f2126"/>
+            </linearGradient>
+            <pattern id="p-banda" width="22" height="16" patternUnits="userSpaceOnUse">
+              <rect width="22" height="16" fill="url(#g-banda)"/>
+              <path d="M0 0v16" stroke="#ffffff" stroke-opacity=".06"/>
+            </pattern>
+            <marker id="flecha" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M0 0L10 5L0 10z" fill="#8a8f98"/>
+            </marker>
+          </defs>
+
+          <!-- Banda y rodillos -->
+          <rect x="70" y="104" width="680" height="18" rx="9" fill="url(#p-banda)"/>
+          <circle cx="78" cy="113" r="20" class="rodillo"/><circle cx="78" cy="113" r="5" fill="#9aa0a8"/>
+          <circle cx="742" cy="113" r="20" class="rodillo"/><circle cx="742" cy="113" r="5" fill="#9aa0a8"/>
+          <line x1="110" y1="88" x2="200" y2="88" stroke="#8a8f98" stroke-width="2" marker-end="url(#flecha)"/>
+          <text x="110" y="80" class="svg-tenue">Sentido de avance</text>
+
+          <!-- Motor TT -->
+          <rect x="44" y="150" width="54" height="30" rx="7" class="pieza"/>
+          <text x="71" y="198" class="svg-et" text-anchor="middle">Motor TT</text>
+          <line x1="78" y1="133" x2="78" y2="150" stroke="#b8bcc4" stroke-width="2"/>
+
+          <!-- Sensor TCS3200 -->
+          <line x1="250" y1="38" x2="250" y2="70" stroke="#b8bcc4" stroke-width="3"/>
+          <rect x="222" y="62" width="56" height="26" rx="6" class="pieza sensor" id="svg-sensor"/>
+          <circle cx="250" cy="75" r="5" fill="#fff" opacity=".85"/>
+          <path d="M238 88 L230 104 M262 88 L270 104" stroke="#0A84FF" stroke-opacity=".35" stroke-width="2"/>
+          <text x="250" y="30" class="svg-et" text-anchor="middle">Sensor TCS3200</text>
+
+          <!-- LCD: cambia de color según el último cubo (rojo, azul o verde) -->
+          <g id="svg-lcd-grupo" data-color="">
+            <rect x="342" y="22" width="86" height="34" rx="6" class="lcd-marco"/>
+            <rect x="349" y="28" width="72" height="22" rx="3" class="lcd-pantalla"/>
+            <text x="385" y="43" class="svg-lcd" text-anchor="middle" id="svg-lcd">— — —</text>
+          </g>
+          <text x="436" y="43" class="svg-tenue">LCD 16x2</text>
+
+          <!-- Paletas (servos) y contenedores: S1 = azul, S2 = rojo, verde sigue de frente -->
+          <g class="estacion" data-color="AZUL">
+            <rect x="420" y="88" width="10" height="14" rx="2" class="servo"/>
+            <rect x="404" y="102" width="44" height="6" rx="3" class="paleta"/>
+            <path d="M398 160 h62 l-6 52 h-50z" class="contenedor"/>
+            <rect x="420" y="178" width="16" height="16" rx="3" class="cubo"/>
+            <text x="429" y="232" class="svg-et" text-anchor="middle">Azul · S1</text>
+          </g>
+          <g class="estacion" data-color="ROJO">
+            <rect x="540" y="88" width="10" height="14" rx="2" class="servo"/>
+            <rect x="524" y="102" width="44" height="6" rx="3" class="paleta"/>
+            <path d="M518 160 h62 l-6 52 h-50z" class="contenedor"/>
+            <rect x="540" y="178" width="16" height="16" rx="3" class="cubo"/>
+            <text x="549" y="232" class="svg-et" text-anchor="middle">Rojo · S2</text>
+          </g>
+          <g class="estacion" data-color="VERDE">
+            <path d="M738 160 h62 l-6 52 h-50z" class="contenedor"/>
+            <rect x="760" y="178" width="16" height="16" rx="3" class="cubo"/>
+            <text x="769" y="232" class="svg-et" text-anchor="middle">Verde · final</text>
+          </g>
+
+          <!-- ESP32 -->
+          <rect x="210" y="160" width="80" height="44" rx="8" class="pieza esp" id="svg-esp"/>
+          <text x="250" y="187" class="svg-chip" text-anchor="middle">ESP32</text>
+          <path d="M250 160 V92" class="cable"/>
+          <path d="M290 182 H398" class="cable"/>
+          <path d="M98 165 H210" class="cable"/>
+        </svg>
+      </div>
+
+      <ol class="etapas">
+        <li class="etapa" id="etapa-1"><span class="num">1</span><div><b>Transporte</b><span class="valor">—</span></div></li>
+        <li class="etapa" id="etapa-2"><span class="num">2</span><div><b>Detección TCS3200</b><span class="valor">—</span></div></li>
+        <li class="etapa" id="etapa-3"><span class="num">3</span><div><b>Procesamiento ESP32</b><span class="valor">—</span></div></li>
+        <li class="etapa" id="etapa-4"><span class="num">4</span><div><b>Clasificación</b><span class="valor">—</span></div></li>
+        <li class="etapa" id="etapa-5"><span class="num">5</span><div><b>Registro en Sheets</b><span class="valor">—</span></div></li>
+      </ol>
+    </section>
+
+    <!-- ============ D + E. HISTORIAL / DISTRIBUCIÓN / ESTADO ============ -->
+    <div class="rejilla">
+      <section class="tarjeta vidrio historial" aria-labelledby="t-historial">
+        <div class="tarjeta-cabecera">
+          <h2 id="t-historial">Historial de clasificaciones</h2>
+          <div class="segmentos" role="radiogroup" aria-label="Filtrar por color">
+            <button role="radio" aria-checked="true" data-filtro="TODOS">Todos</button>
+            <button role="radio" aria-checked="false" data-filtro="ROJO">Rojo</button>
+            <button role="radio" aria-checked="false" data-filtro="AZUL">Azul</button>
+            <button role="radio" aria-checked="false" data-filtro="VERDE">Verde</button>
+          </div>
+        </div>
+        <div class="tabla-envoltura">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Color</th><th class="der">Cantidad</th><th>Fecha</th><th>Hora</th></tr>
+            </thead>
+            <tbody id="cuerpo-tabla"></tbody>
+          </table>
+          <div class="tabla-vacia" id="tabla-vacia">
+            <div class="vacio-icono" aria-hidden="true">⏳</div>
+            <p class="vacio-titulo">Cargando registros…</p>
+            <p class="vacio-texto"></p>
+          </div>
+        </div>
+        <p class="pie-tabla" id="pie-tabla"></p>
+      </section>
+
+      <div class="columna-lateral">
+        <section class="tarjeta vidrio distribucion" aria-labelledby="t-dist">
+          <div class="tarjeta-cabecera"><h2 id="t-dist">Distribución por color</h2></div>
+          <div class="dist-anillo">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle cx="60" cy="60" r="46" class="anillo-fondo"/>
+              <circle cx="60" cy="60" r="46" class="anillo" id="anillo-ROJO"/>
+              <circle cx="60" cy="60" r="46" class="anillo" id="anillo-AZUL"/>
+              <circle cx="60" cy="60" r="46" class="anillo" id="anillo-VERDE"/>
+            </svg>
+            <div class="anillo-centro"><b id="anillo-total">—</b><span>objetos</span></div>
+          </div>
+          <ul class="leyenda" id="leyenda">
+            <li data-color="ROJO"><i></i>Rojo<b>—</b></li>
+            <li data-color="AZUL"><i></i>Azul<b>—</b></li>
+            <li data-color="VERDE"><i></i>Verde<b>—</b></li>
+          </ul>
+        </section>
+
+        <section class="tarjeta vidrio estado" aria-labelledby="t-estado">
+          <div class="tarjeta-cabecera"><h2 id="t-estado">Comunicación y almacenamiento</h2></div>
+          <ul class="lista-estado">
+            <li id="est-servidor"><span class="punto"></span><div><b>Servidor Flask</b><span class="det">—</span></div></li>
+            <li id="est-sheets"><span class="punto"></span><div><b>Google Sheets</b><span class="det">—</span></div></li>
+            <li id="est-esp32"><span class="punto"></span><div><b>ESP32</b><span class="det">—</span></div></li>
+            <li id="est-consulta"><span class="punto"></span><div><b>Consulta de registros</b><span class="det">—</span></div></li>
+          </ul>
+          <p class="nota-pequena">Actualización automática cada <b id="intervalo-s">5</b> s · se pausa si la pestaña no está visible.</p>
+        </section>
+      </div>
+    </div>
+
+    <footer class="pie">
+      Prototipo académico · Sistemas Programables · ITS de Teposcolula · La banda se detiene con el interruptor físico o con el botón de esta página.
+    </footer>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calibración del Sensor</title>
+  <meta name="description" content="Calibración del sensor de color TCS3200 de la Banda Inteligente">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 30 10%22%3E%3Crect width=%228%22 height=%228%22 rx=%222%22 fill=%22%23ff3b30%22/%3E%3Crect x=%2211%22 width=%228%22 height=%228%22 rx=%222%22 fill=%22%230a84ff%22/%3E%3Crect x=%2222%22 width=%228%22 height=%228%22 rx=%222%22 fill=%22%2330b453%22/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <div class="fondo" aria-hidden="true">
+    <span class="mancha m1"></span><span class="mancha m2"></span><span class="mancha m3"></span>
+  </div>
+
+  <div class="contenedor">
+    <header class="encabezado vidrio">
+      <div class="marca">
+        <div class="logo" aria-hidden="true"><i class="r"></i><i class="a"></i><i class="v"></i></div>
+        <div>
+          <h1>Calibración del sensor <span class="tenue">— Banda Inteligente</span></h1>
+          <p class="subtitulo">Mide tus cubos rojo, azul y verde para que el ESP32 los reconozca</p>
+        </div>
+      </div>
+      <div class="encabezado-estado">
+        <span class="pastilla" id="pastilla-esp32" data-estado="cargando">
+          <span class="punto"></span><span class="texto">Consultando…</span>
+        </span>
+        <a class="enlace-boton" href="/">← Volver al monitor</a>
+      </div>
+    </header>
+
+    <div id="aviso-cal" class="aviso" hidden role="status"></div>
+
+    <!-- Estado de la calibración -->
+    <section class="tarjeta vidrio cal-estado">
+      <div>
+        <h2>Calibración actual</h2>
+        <p class="cal-estado-texto" id="cal-actual">—</p>
+        <p class="nota" id="cal-actual-nota"></p>
+      </div>
+      <div class="cal-acciones">
+        <button type="button" class="boton primario" id="btn-iniciar">Iniciar calibración</button>
+        <button type="button" class="boton" id="btn-cancelar" hidden>Cancelar</button>
+      </div>
+    </section>
+
+    <!-- Pasos -->
+    <section class="tarjeta vidrio cal-pasos" id="cal-pasos" aria-labelledby="t-pasos">
+      <div class="tarjeta-cabecera">
+        <h2 id="t-pasos">Medir los cubos</h2>
+        <span class="nota" id="cal-modo-nota">Presiona «Iniciar calibración» para empezar.</span>
+      </div>
+
+      <ol class="cal-instrucciones">
+        <li>La banda se <b>detiene</b> mientras calibras (en la pantalla LCD aparece «CALIBRACION WEB»).</li>
+        <li>Coloca el cubo <b>quieto</b> bajo el sensor, a la misma altura a la que pasa por la banda.</li>
+        <li>Presiona <b>Medir</b> y no muevas el cubo hasta que aparezcan sus valores.</li>
+        <li>Al tener los 3 colores, presiona <b>Guardar calibración</b>. El ESP32 la guarda en su memoria.</li>
+      </ol>
+
+      <div class="cal-colores">
+        <article class="cal-color" data-color="ROJO">
+          <header><i class="chip-punto"></i><b>Rojo</b><span class="cal-estado-color" data-estado="vacio">Sin medir</span></header>
+          <div class="cal-valores">R — · G — · B — · Claro —</div>
+          <div class="cal-barra" aria-hidden="true"><span class="r"></span><span class="g"></span><span class="b"></span></div>
+          <button type="button" class="boton" data-medir="ROJO" disabled>Medir rojo</button>
+        </article>
+        <article class="cal-color" data-color="AZUL">
+          <header><i class="chip-punto"></i><b>Azul</b><span class="cal-estado-color" data-estado="vacio">Sin medir</span></header>
+          <div class="cal-valores">R — · G — · B — · Claro —</div>
+          <div class="cal-barra" aria-hidden="true"><span class="r"></span><span class="g"></span><span class="b"></span></div>
+          <button type="button" class="boton" data-medir="AZUL" disabled>Medir azul</button>
+        </article>
+        <article class="cal-color" data-color="VERDE">
+          <header><i class="chip-punto"></i><b>Verde</b><span class="cal-estado-color" data-estado="vacio">Sin medir</span></header>
+          <div class="cal-valores">R — · G — · B — · Claro —</div>
+          <div class="cal-barra" aria-hidden="true"><span class="r"></span><span class="g"></span><span class="b"></span></div>
+          <button type="button" class="boton" data-medir="VERDE" disabled>Medir verde</button>
+        </article>
+      </div>
+
+      <p class="cal-advertencia" id="cal-advertencia" hidden></p>
+
+      <div class="cal-guardar">
+        <button type="button" class="boton primario" id="btn-guardar" disabled>Guardar calibración</button>
+        <span class="nota">La barra muestra la proporción de rojo, verde y azul que ve el sensor en cada cubo.</span>
+      </div>
+    </section>
+
+    <footer class="pie">
+      La banda vacía no se calibra aquí: el ESP32 la mide solo cada vez que se enciende la banda.
+    </footer>
+  </div>
+
+  <script src="{{ url_for('static', filename='calibracion.js') }}"></script>
+</body>
+</html>
