@@ -20,7 +20,11 @@ from zoneinfo import ZoneInfo
 # CONFIGURACIÓN  (edita SPREADSHEET_ID con el ID de tu hoja)
 # ------------------------------------------------------------------
 CARPETA = os.path.dirname(os.path.abspath(__file__))
+# En la laptop el archivo está en la carpeta del proyecto.
+# En Render se sube como "Secret File" y queda en /etc/secrets/credenciales.json
 CREDENCIALES = os.path.join(CARPETA, "credenciales.json")
+if not os.path.exists(CREDENCIALES) and os.path.exists("/etc/secrets/credenciales.json"):
+    CREDENCIALES = "/etc/secrets/credenciales.json"
 
 # El ID está en la URL de la hoja:
 # https://docs.google.com/spreadsheets/d/ESTE_ES_EL_ID/edit

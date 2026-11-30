@@ -39,8 +39,8 @@ from google_sheets import (
 # ------------------------------------------------------------------
 # CONFIGURACIÓN
 # ------------------------------------------------------------------
-PUERTO = 5000
-CLAVE_ESP32 = "banda2026"     # debe coincidir con CLAVE en esp32/main.py
+PUERTO = int(os.environ.get("PORT", 5000))   # Render asigna el puerto con la variable PORT
+CLAVE_ESP32 = os.environ.get("CLAVE_ESP32", "banda2026")     # debe coincidir con CLAVE en esp32/main.py
 CACHE_SEGUNDOS = 4            # evita consultar Sheets en cada petición de la página
 LATIDO_VIGENTE_S = 25         # si no hay latido en este tiempo, el ESP32 se considera sin señal
 MAX_REGISTROS_PAGINA = 100    # filas que se mandan a la tabla
